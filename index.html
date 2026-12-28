@@ -316,8 +316,20 @@
           // clears the container. Harmless while this was a flat colour, not harmless once it
           // became a picture. Must match GROUND in Tools/bake_loading_bg.py and the fallback in
           // the #unity-container rule near the top of this file.
+          //
+          // NOT cleared here, though: at this point Unity has not drawn yet, the canvas is still
+          // transparent, and clearing now showed one frame of flat #0e0e12 between the loading bar and
+          // the game (measured ~170 ms in Chrome). The game's first frame is its boot cover — this same
+          // blurred art — so the backdrop comes down once the game has drawn: the game calls
+          // window.gbLoaderDone (GameBullLoaderDone in Plugins/GameBullBridge.jslib) on its second frame.
+          // The timer is the safety net for a frame that never says so.
           var container = document.querySelector("#unity-container");
-          if (container) container.style.background = "#0e0e12";
+          window.gbLoaderDone = function () {
+            if (window.gbLoaderDone.done) return;
+            window.gbLoaderDone.done = true;
+            if (container) container.style.background = "#0e0e12";
+          };
+          setTimeout(window.gbLoaderDone, 8000);
 
           resizeCanvas();
 
